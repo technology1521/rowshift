@@ -92,4 +92,4 @@ npm install --no-save --package-lock=false playwright
 node tests/browser.cjs
 ```
 
-A small fictional before/after pair, the expected key and the observed result make a helpful issue report. Please leave customer data out of bug reports.
+[Report a problem](https://github.com/technology1521/rowshift/issues/new) with two small, fictional tables. Include the match key, expected result and actual result. Leave out customer data.

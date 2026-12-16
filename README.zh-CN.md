@@ -92,4 +92,4 @@ npm install --no-save --package-lock=false playwright
 node tests/browser.cjs
 ```
 
-反馈问题时，请使用两份简短的虚构样例，说明匹配键、预期行为和实际结果，避免提供客户数据。
+[反馈问题](https://github.com/technology1521/rowshift/issues/new)时，请使用两份简短的虚构样例，说明匹配键、预期行为和实际结果，避免提供客户数据。
