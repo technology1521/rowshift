@@ -8,10 +8,12 @@
   const fmt = n => n.toLocaleString(lang);
   const types = ["modified", "added", "removed", "same", "issue"];
   const icons = ["pencil", "plus", "minus", "check", "warn"];
-  const ids = ["catalog", "region", "conflict"];
+  const demo = window.rowshiftDemo;
+  const ids = ["catalog", "region", "conflict", ...demo.orderIds];
   const perPage = 8;
   const requested = new URLSearchParams(location.search).get("lang");
-  let lang = ["zh", "en"].includes(requested) ? requested : /^zh/i.test(navigator.language) ? "zh" : "en";
+  const defaultLang = ["zh", "en"].includes(requested) ? requested : /^zh/i.test(navigator.language) ? "zh" : "en";
+  let lang = defaultLang;
   let active = "catalog";
   let original;
   let local;
@@ -84,11 +86,53 @@
     else {
       const ext = name === "region" ? ".tsv" : ".csv";
       const prefix = { catalog: "catalog", region: "stores", conflict: "orders" }[name];
-      original = session(window.rowshiftDemo(name, lang).map((text, idx) => ({
-        name: prefix + (idx ? "-new" : "-old") + ext, text, delim: "auto"
+      const order = demo.order(name);
+      original = session(demo(name, lang).map((text, idx) => ({
+        name: order ? (idx ? order.filename : "before.csv") : prefix + (idx ? "-new" : "-old") + ext,
+        text, delim: "auto"
       })));
+      if (order) {
+        original.names = order.keys.slice();
+        original.manual = true;
+      }
     }
     render();
+  }
+  function openLink() {
+    // A fragment only selects a built-in example. Never replace a working
+    // comparison, unsubmitted draft, key selection or pending download.
+    if (active === "localData" || document.querySelector("dialog[open]")) return;
+    const link = demo.readOrderLink(location.hash);
+    lang = link?.lang ?? defaultLang;
+    translate();
+    load(link?.name ?? "catalog");
+  }
+  function showExample() {
+    const order = demo.order(active);
+    $("orderGuide").hidden = !order;
+    let preset;
+    if (order) {
+      preset = demo.orderIds.find(name => {
+        const candidate = demo.order(name);
+        return original.sources[1].name === candidate.filename && candidate.keys.length === original.names.length &&
+          candidate.keys.every((key, i) => key === original.names[i]);
+      });
+      if (preset) active = preset;
+      const current = preset || "ordersCustom";
+      const next = preset ? demo.orderIds[(demo.orderIds.indexOf(preset) + 1) % demo.orderIds.length] : active;
+      $("orderHint").textContent = t(current + "Hint");
+      $("orderNext").textContent = t(preset ? preset + "Next" : "ordersReset");
+      $("orderNext").onclick = () => load(next);
+    }
+    $("title").textContent = t(active === "localData" ? "report" : order && !preset ? "ordersCustom" : active);
+    $("exampleName").textContent = active === "localData" ? t("localData") : t("sample");
+    $("demo").replaceChildren(...[...ids, ...(local ? ["localData"] : [])].map(k => new Option(t(k), k)));
+    $("demo").value = active;
+    // Update only fixed public fragments. File contents and custom keys stay local.
+    const hash = preset ? "#" + lang + "/" + preset : "";
+    if (hash !== location.hash && (preset || demo.readOrderLink(location.hash))) {
+      history.replaceState(null, "", location.href.split("#")[0] + hash);
+    }
   }
   function render(keep = false) {
     report = api.compare(...original.sheets, original.names);
@@ -99,10 +143,7 @@
     $("shapeB").textContent = fmt(b.rows.length) + " × " + b.headers.length;
     $("keyValue").textContent = keyName(names);
     $("keyButton").title = t("chooseKey") + " · " + names.join(" + ");
-    $("title").textContent = t(active === "localData" ? "report" : active);
-    $("exampleName").textContent = active === "localData" ? t("localData") : t("sample");
-    $("demo").replaceChildren(...[...ids, ...(local ? ["localData"] : [])].map(k => new Option(t(k), k)));
-    $("demo").value = active;
+    showExample();
     $("counts").replaceChildren();
     types.forEach((kind, i) => {
       const button = el("button", "count " + kind);
@@ -523,11 +564,13 @@
   }
 
   $("lang").onclick = () => {
+    if (document.querySelector("dialog[open]")) return;
     lang = zh() ? "en" : "zh";
     translate();
-    if (active === "localData") render(true);
+    if (active === "localData" || demo.order(active)) render(true);
     else load(active);
   };
+  $("backCatalog").onclick = () => load("catalog");
   $("demo").onchange = e => load(e.target.value);
   $("reverse").onclick = () => {
     original.sources.reverse();
@@ -609,6 +652,6 @@
     }
   });
   matchMedia("(max-width: 450px)").addEventListener("change", searchPlaceholder);
-  translate();
-  load("catalog");
+  window.addEventListener("hashchange", openLink);
+  openLink();
 })();

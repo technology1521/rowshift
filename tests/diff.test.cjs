@@ -99,6 +99,56 @@ test("automatic keys resolve store inventory and diagnose incomplete identity", 
   }
 });
 
+test("only six exact packing list fragments are recognized", () => {
+  for (const lang of ["en", "zh"]) {
+    for (const name of ["orders-id", "orders-line", "orders-reordered"]) {
+      assert.deepEqual(example.readOrderLink("#" + lang + "/" + name), { lang, name });
+    }
+  }
+  for (const invalid of [null, "", "#", "#en/catalog", "#orders-line", "#en/orders", "#EN/orders-id",
+    "#en/orders-id\n", "#en/orders-line/", "#zh/orders-reordered?file=data", "#zh/orders-id#en/orders-line",
+    "#en%2Forders-id", "#en/orders%2Did", "#en/orders-id&data=private", "#en/https://example.invalid",
+    "#en/__proto__", "#en/constructor", "x".repeat(5000)]) {
+    assert.equal(example.readOrderLink(invalid), null);
+  }
+});
+
+test("packing lists reproduce the published CSV bytes, exclusions, edits and reorder control", () => {
+  const { createHash } = require("node:crypto");
+  const hash = text => createHash("sha256").update(text).digest("hex");
+  // Digests from the public csv-order-lines experiment, including its final LF.
+  const before = "7e01cdbcbc208320a1f819e75bd2552d8a3f75a785040cd724e61068c1b2bbda";
+  const after = "d6a31827aa4236893a977ae52bf9680fd0ebf6f0dd573e9ee003ee2d0da6e09a";
+  const reordered = "d63349fdc06d73883f778c94e64344bcdb2801d505d70b772e37dfb4fa0e977b";
+  for (const lang of ["zh", "en"]) {
+    for (const [name, digest, keys, counts] of [
+      ["orders-id", after, ["OrderID"], [8, 0, 0, 0, 4, 2]],
+      ["orders-line", after, ["OrderID", "Line"], [0, 2, 1, 1, 5, 0]],
+      ["orders-reordered", reordered, ["OrderID", "Line"], [0, 0, 0, 0, 8, 0]]
+    ]) {
+      const sources = example(name, lang);
+      assert.deepEqual(sources.map(hash), [before, digest]);
+      const sheets = sources.map(s => parse(s));
+      for (const sheet of sheets) {
+        assert.equal(sheet.rows.length, 8);
+        assert.equal(sheet.rows.reduce((n, row) => n + Number(row.values[sheet.index.get("Qty")]), 0), 27);
+      }
+      assert.deepEqual(example.order(name).keys, keys);
+      const report = compare(...sheets, keys);
+      const { excluded, modified, added, removed, same, issue } = report.stats;
+      assert.deepEqual([excluded, modified, added, removed, same, issue], counts);
+      assert.equal(report.complete, excluded === 0);
+      assert.equal(report.totalChanges, modified + added + removed);
+      if (name === "orders-line") {
+        const changes = JSON.parse(exportChanges(report, report.records, "json")).changes;
+        const tea = changes.find(row => row.key.join("/") === "0012/01");
+        assert.deepEqual([tea.beforeLine, tea.afterLine], [2, 7]);
+        assert.match(tea.fields.find(f => f.name === "Note").after, /"blue"\n后装盒 \/ Box last/);
+      }
+    }
+  }
+});
+
 test("unique quantities cannot hide duplicate ID rows by becoming the default key", () => {
   const a = parse("id,qty\nA,1\nA,2\nB,3");
   const b = parse("id,qty\nA,1\nB,3\nC,2");

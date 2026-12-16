@@ -257,6 +257,112 @@ const { parse } = require("../diff.js");
       await click("#lang");
       assert.notEqual(await page.locator("html").getAttribute("lang"), expected);
     }
+    // Each link must work in a fresh document, independent of the browser
+    // language, the query language and any previously selected demo.
+    const hash = value => page.evaluate(fragment => new Promise(done => {
+      if (location.hash === fragment) return done();
+      window.addEventListener("hashchange", () => done(), { once: true });
+      location.hash = fragment;
+    }), value);
+    let reference;
+    for (const lang of ["en", "zh"]) {
+      for (const [name, expected] of [
+        ["orders-id", ["0", "0", "0", "4", "2"]],
+        ["orders-line", ["2", "1", "1", "5", "0"]],
+        ["orders-reordered", ["0", "0", "0", "8", "0"]]
+      ]) {
+        await page.goto("about:blank");
+        await page.goto(url + "?lang=" + (lang === "en" ? "zh" : "en") + "#" + lang + "/" + name);
+        assert.equal(await page.getAttribute("html", "lang"), lang === "zh" ? "zh-CN" : "en");
+        assert.equal(await page.inputValue("#demo"), name);
+        assert.match(await text("#title"), lang === "zh" ? /订单/ : /Orders/);
+        assert.equal(await text("#keyValue"), name === "orders-id" ? "OrderID" : "OrderID + Line");
+        assert.equal(await text("#fileA"), "before.csv");
+        assert.equal(await text("#fileB"), name === "orders-reordered" ? "reordered.csv" : "after.csv");
+        assert.deepEqual(await counts(), expected);
+        if (name === "orders-id") {
+          assert.match(await text("#warnings"), /8/);
+          const partial = JSON.parse(await save("json"));
+          assert.equal(partial.complete, false);
+          assert.equal(partial.excluded, 8);
+          assert.deepEqual(partial.changes, []);
+        } else if (name === "orders-line") {
+          const body = await save("json");
+          reference ??= body;
+          assert.equal(body, reference);
+          const full = JSON.parse(body);
+          assert.deepEqual(full.keys, ["OrderID", "Line"]);
+          assert.equal(full.changes.length, 4);
+          assert.equal(full.complete, true);
+          assert.equal(full.excluded, 0);
+        } else {
+          assert.ok(await page.isDisabled("#save"));
+          assert.ok(await page.isHidden("#diagnosis"));
+        }
+        for (const width of [320, 390, 800, 1440]) {
+          await page.setViewportSize({ width, height: 860 });
+          const overflow = await page.evaluate(() =>
+            ["html", ".summary-head", "#orderGuide", "#counts", ".inputs", ".data-row", ".field-row"]
+              .filter(q => [...document.querySelectorAll(q)].some(n => n.scrollWidth > n.clientWidth + 1)));
+          assert.deepEqual(overflow, [], lang + " " + name + " at " + width);
+        }
+      }
+    }
+    await click("#orderNext");
+    assert.equal(new URL(page.url()).hash, "#zh/orders-id");
+    await click("#orderNext");
+    assert.equal(new URL(page.url()).hash, "#zh/orders-line");
+    await click("#lang");
+    assert.equal(new URL(page.url()).hash, "#en/orders-line");
+    await click("#reverse");
+    assert.equal(await text("#fileA"), "after.csv");
+    assert.equal(new URL(page.url()).hash, "");
+    await click("#lang");
+    assert.equal(await text("#fileA"), "after.csv");
+    await click("#orderNext");
+    assert.equal(await text("#fileA"), "before.csv");
+    await click("#backCatalog");
+    assert.equal(await text("#title"), "商品清单");
+    assert.equal(new URL(page.url()).hash, "");
+    assert.ok(await page.isHidden("#orderGuide"));
+    await page.selectOption("#demo", "orders-id");
+    await click("#keyButton");
+    await page.check('#choices input[value="Line"]');
+    await click("#apply");
+    assert.equal(new URL(page.url()).hash, "#zh/orders-line");
+    assert.deepEqual(await counts(), ["2", "1", "1", "5", "0"]);
+    for (const invalid of ["#zh/orders-id?file=private", "#en/orders-line&url=https://example.invalid",
+      "#en/orders%2Did", "#orders-line", "#zh/orders-line/"]) {
+      await hash(invalid);
+      assert.equal(await page.inputValue("#demo"), "catalog");
+      assert.ok(await page.isHidden("#orderGuide"));
+      assert.doesNotMatch(await text("body"), /example\.invalid|file=private/);
+    }
+    console.log("Passed · bilingual packing list links, CSV stats, exact exports, reordering and catalog fallback");
+
+    await hash("#en/orders-id");
+    await click("#before");
+    const privateDraft = "OrderID,Line,Note\n1234,01,private draft";
+    await page.fill("#draftA", privateDraft);
+    await hash("#zh/orders-reordered");
+    assert.equal(await page.inputValue("#draftA"), privateDraft);
+    assert.equal(await page.getAttribute("html", "lang"), "en");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.inputValue("#demo"), "orders-id");
+    await hash("#zh/orders-line");
+    assert.equal(await page.inputValue("#demo"), "orders-line");
+    await paste("ID,Name\n1,private old", "ID,Name\n1,private new");
+    await page.fill("#search", "private");
+    await hash("#en/orders-id");
+    assert.equal(await page.inputValue("#demo"), "localData");
+    await click("#lang");
+    assert.equal(await page.inputValue("#search"), "private");
+    assert.equal(await text(".field-row .new"), "private new");
+    assert.doesNotMatch(page.url(), /private/);
+    await page.selectOption("#demo", "orders-reordered");
+    await page.selectOption("#demo", "localData");
+    assert.equal(await text(".field-row .old"), "private old");
+    console.log("Passed · fragment and language changes preserve drafts, imported files and current filters");
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);
     console.log("Passed · two-file drop, text-only display, mobile focus, nine widths, zero external requests");

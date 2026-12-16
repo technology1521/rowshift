@@ -96,6 +96,9 @@ header { height: 84px; gap: 14px }
 .select svg { width: 15px; height: 15px }
 .title-row .select { color: #4439b7; padding: 5px 9px; background: #ebeaff; border: 1px solid #d8d7fc }
 #save { height: 38px }
+#orderGuide { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; border: 1px solid #d8d7fc; background: #f1f1ff; font-size: 14px; line-height: 1.45 }
+#orderHint { flex: 1 1 320px }
+#orderGuide button { color: #4439b7; font-weight: 650; min-height: 30px; text-decoration: underline; text-underline-offset: 3px }
 #counts { display: grid; grid-template-columns: repeat(5,1fr); gap: 12px }
 .modified { --tone: #4a40be; --wash: #eeecff }
 .added { --tone: #117250; --wash: #def7e8 }

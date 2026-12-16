@@ -10,7 +10,17 @@
 
 [查看同款商品在两家店的库存变化](https://technology1521.github.io/zh/notes/compare-csv-by-key/) · [English walkthrough](https://technology1521.github.io/notes/compare-csv-by-key/)
 
-[两份 CSV 都是 27 件，打包清单哪里变了？](https://technology1521.github.io/zh/notes/csv-order-lines/) 先按订单号比，再加上明细号。下载两份各有 8 条明细的原表，核对两处修改、一处新增和一处删除。
+### 两份清单都是 27 件，哪里变了？
+
+用下面三个链接对照同一组虚构订单。每次打开都会自动载入两份 CSV，选好匹配键。
+
+1. [只用订单号](https://technology1521.github.io/rowshift/#zh/orders-id) 看不到变更。两张订单各有多条明细，两份表合计**排除 8 行**，比对结果不完整。
+2. [加上明细号](https://technology1521.github.io/rowshift/#zh/orders-line) 找出 **4 项变化**。茶样和标签的数量变了，黑夹被删除，银夹被新增。
+3. [仅重排行列](https://technology1521.github.io/rowshift/#zh/orders-reordered) 保留原表的所有值，**8 对明细全部匹配**，没有排除行，也没有变化。
+
+点 **示例** 切换场景，或点 **返回商品清单**。离线时，在浏览器地址栏的 `rowshift.html` 或 `index.html` 后加上 `#zh/orders-id`、`#zh/orders-line` 或 `#zh/orders-reordered` 即可。将 `zh` 换成 `en` 可打开英文版。链接只选择内置数据。在同一标签页更改地址片段时，已导入的表格和打开的对话框都会保留。正在处理自己的文件时，可在新标签页打开示例。
+
+[下载三份原表，核对实测结果](https://technology1521.github.io/zh/notes/csv-order-lines/)。
 
 ## 在终端对比库存和价格
 

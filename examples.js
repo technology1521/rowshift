@@ -20,7 +20,59 @@
     ["LS-612", "Shell night light", "贝壳夜灯", "Lighting", "灯具", "32.00", "44", "Live", "在售"],
     ["FR-404", "Reed bookcase", "芦苇书架", "Furniture", "家具", "384.00", "6", "Live", "在售"]
   ];
+  // The csv-order-lines experiment uses these exact UTF-8 files in both
+  // languages. Preserve quoted newlines, leading zeros and the final LF.
+  const before = `OrderID,Line,Item,Qty,Note
+0012,01,茶样 / Tea,2,"蓝卡 / Card, ""blue""
+先装盒 / Box first"
+0012,02,杯垫 / Mat,1,平放 / Keep flat
+12,01,空白本 / Journal,4,左侧 / Left
+0042,01,标签 / Labels,9,每包十张 / 10 per pack
+0042,02,黑夹 / Black clips,3,小号 / Small
+0101,01,纸袋 / Bags,2,"礼品, 不标价 / Gift, no price"
+0200,01,纸胶带 / Tape,5,请勿挤压 / Do not crush
+1138,01,日历 / Calendar,1,双面 / Two-sided
+`;
+  const after = `Note,Qty,Line,Item,OrderID
+双面 / Two-sided,1,01,日历 / Calendar,1138
+请勿挤压 / Do not crush,5,01,纸胶带 / Tape,0200
+"礼品, 不标价 / Gift, no price",2,01,纸袋 / Bags,0101
+大号 / Large,3,03,银夹 / Silver clips,0042
+每包十张 / 10 per pack,7,01,标签 / Labels,0042
+"蓝卡 / Card, ""blue""
+后装盒 / Box last",4,01,茶样 / Tea,0012
+平放 / Keep flat,1,02,杯垫 / Mat,0012
+左侧 / Left,4,01,空白本 / Journal,12
+`;
+  const reordered = `Note,Qty,Line,Item,OrderID
+双面 / Two-sided,1,01,日历 / Calendar,1138
+请勿挤压 / Do not crush,5,01,纸胶带 / Tape,0200
+"礼品, 不标价 / Gift, no price",2,01,纸袋 / Bags,0101
+小号 / Small,3,02,黑夹 / Black clips,0042
+每包十张 / 10 per pack,9,01,标签 / Labels,0042
+"蓝卡 / Card, ""blue""
+先装盒 / Box first",2,01,茶样 / Tea,0012
+平放 / Keep flat,1,02,杯垫 / Mat,0012
+左侧 / Left,4,01,空白本 / Journal,12
+`;
+  const orders = new Map([
+    ["orders-id", { keys: ["OrderID"], filename: "after.csv", text: after }],
+    ["orders-line", { keys: ["OrderID", "Line"], filename: "after.csv", text: after }],
+    ["orders-reordered", { keys: ["OrderID", "Line"], filename: "reordered.csv", text: reordered }]
+  ]);
+  demo.orderIds = Object.freeze([...orders.keys()]);
+  demo.order = name => orders.get(name);
+  demo.readOrderLink = hash => {
+    for (const lang of ["en", "zh"]) {
+      for (const name of orders.keys()) {
+        if (hash === "#" + lang + "/" + name) return { lang, name };
+      }
+    }
+    return null;
+  };
+
   function demo(type, lang) {
+    if (orders.has(type)) return [before, orders.get(type).text];
     const zh = lang === "zh";
     if (type === "region") {
       const header = zh ? "SKU\t门店\t库存" : "SKU\tStore\tStock";

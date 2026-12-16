@@ -10,7 +10,17 @@ Open the demo and select **LS-102**. An item on line 2 moved to line 4. Its pric
 
 [Compare one SKU across two stores](https://technology1521.github.io/notes/compare-csv-by-key/) · [中文案例](https://technology1521.github.io/zh/notes/compare-csv-by-key/)
 
-[Two CSVs, 27 units each, four changes](https://technology1521.github.io/notes/csv-order-lines/) Compare the same eight lines by order number alone and then by order and line. Download both files and check the four changes.
+### Two packing lists total 27 units. What changed?
+
+Open the same eight fictional order lines three ways. Each link loads both CSVs and sets the matching columns.
+
+1. [Order ID only](https://technology1521.github.io/rowshift/#en/orders-id) shows no resolved changes. Two orders have multiple lines, so **8 input rows were excluded**. The comparison is incomplete.
+2. [Order ID + line](https://technology1521.github.io/rowshift/#en/orders-line) reveals **4 changes**. Tea and label quantities changed. Silver clips replaced black clips.
+3. [Reordered rows and columns](https://technology1521.github.io/rowshift/#en/orders-reordered) uses the original values in a different order. All **8 pairs match** with no exclusions or changes.
+
+Use **Demo** to switch examples or **Back to catalog** to return. Offline, append `#en/orders-id`, `#en/orders-line` or `#en/orders-reordered` to the address of `rowshift.html` or `index.html`. Replace `en` with `zh` for Chinese. The links select built-in data only. A fragment change in the same tab leaves imported tables and open dialogs in place. Open the link in another tab to keep working on your own files.
+
+[Download the original CSVs and check the results](https://technology1521.github.io/notes/csv-order-lines/).
 
 ## Compare inventory from the terminal
 
