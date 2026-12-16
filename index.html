@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rowshift · Compare CSV files by key</title>
+  <meta name="description" content="Compare two CSV or TSV files by key. Find edits, new rows, deletions and duplicate keys offline.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="diff.js" defer></script>
+  <script src="examples.js" defer></script>
+  <script src="words.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></symbol>
+    <symbol id="downloadIcon" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="16.5" cy="7.5" r="5"/><path d="M13 11 3 21v-5l2.5-2.5h3V11l2-2"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="pencil" viewBox="0 0 24 24"><path d="m5 14 11-11 5 5-11 11-6 1zm8-8 5 5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="warn" viewBox="0 0 24 24"><path d="M12 7v6m0 4v.1"/><circle cx="12" cy="12" r="10"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  </svg>
+
+  <header>
+    <div class="brand"><img src="mark.svg" width="36" height="36" alt=""><h1>Rowshift</h1></div>
+    <p class="tag" data-t="tag"></p>
+    <p class="private"><svg><use href="#lock"/></svg><span data-t="local"></span></p>
+    <button class="basic" id="lang"></button>
+    <button class="primary" id="import"><svg><use href="#upload"/></svg><span data-t="import"></span></button>
+  </header>
+  <main>
+    <section class="inputs" data-label="sources">
+      <button id="before" class="source" data-label="beforeFile">
+        <svg><use href="#table"/></svg><span><small data-t="before"></small><b id="fileA"></b></span><em id="shapeA"></em>
+      </button>
+      <button id="reverse" class="icon" data-label="reverse"><svg><use href="#swap"/></svg></button>
+      <button id="after" class="source" data-label="afterFile">
+        <svg><use href="#table"/></svg><span><small data-t="after"></small><b id="fileB"></b></span><em id="shapeB"></em>
+      </button>
+      <button id="keyButton" class="source" data-label="chooseKey">
+        <svg><use href="#key"/></svg><span><small data-t="key"></small><b id="keyValue"></b></span><svg><use href="#down"/></svg>
+      </button>
+    </section>
+    <section class="summary" aria-labelledby="title">
+      <div class="summary-head">
+        <div class="title-row"><h2 id="title"></h2><div class="select"><span id="exampleName"></span><svg><use href="#down"/></svg><select id="demo" data-label="examples"></select></div></div>
+        <button class="basic" id="save"><svg><use href="#downloadIcon"/></svg><span data-t="export"></span></button>
+      </div>
+      <div id="counts"></div>
+      <div id="diagnosis" hidden><svg><use href="#warn"/></svg><span id="warnings"></span><button id="checkIssues" data-t="review"></button></div>
+      <details id="schema" hidden><summary id="schemaTitle"></summary><div id="columnDiff"></div></details>
+    </section>
+
+    <div class="workspace">
+      <section class="panel list" data-label="results">
+        <div class="tools">
+          <label class="search"><svg><use href="#find"/></svg><input id="search" type="search" data-label="search" spellcheck="false" autocomplete="off"></label>
+          <div class="select">
+            <span id="filterText"></span><svg><use href="#down"/></svg><select id="filter" data-label="filter"></select>
+          </div>
+        </div>
+        <div class="columns"><span data-t="status"></span><span id="keyHeading"></span><span id="previewHeading"></span></div>
+        <div id="rows"></div>
+        <div class="pages">
+          <span id="range" role="status"></span>
+          <div><button id="prevPage" class="icon" data-label="prevPage"><svg><use href="#prev"/></svg></button>
+            <button id="nextPage" class="icon" data-label="nextPage"><svg><use href="#next"/></svg></button></div>
+        </div>
+      </section>
+      <section class="panel detail" id="detail" tabindex="-1" data-label="details">
+        <div class="detail-head">
+          <div><span id="selectedKind"></span><h2 id="selectedTitle"></h2></div>
+          <div class="arrows"><button id="prevRow" class="icon" data-label="prevRow"><svg><use href="#prev"/></svg></button>
+            <button id="nextRow" class="icon" data-label="nextRow"><svg><use href="#next"/></svg></button></div>
+        </div>
+        <p id="context"></p>
+        <div id="detailTools">
+          <label><input type="checkbox" id="allFields"><span data-t="allFields"></span></label>
+          <label><input type="checkbox" id="spaces"><span data-t="spaces"></span></label>
+        </div>
+        <div id="fields"></div>
+        <button id="back" class="basic" data-t="back"></button>
+      </section>
+    </div>
+    <footer><span data-t="foot"></span><span data-t="keys"></span></footer>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editTitle">
+    <div class="modal-head"><h2 id="editTitle" data-t="import"></h2><button class="icon" data-close data-label="close"><svg><use href="#close"/></svg></button></div>
+    <p data-t="importHint"></p>
+    <div id="sources"></div>
+    <div id="problems" class="problem" role="alert"></div>
+    <div class="modal-foot">
+      <button class="basic" id="clear" data-t="clear"></button>
+      <button class="primary" id="compare"><span data-t="compare"></span><svg><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
+  <dialog id="keyDialog" aria-labelledby="keyTitle">
+    <div class="modal-head"><h2 id="keyTitle" data-t="chooseKey"></h2><button class="icon" data-close data-label="close"><svg><use href="#close"/></svg></button></div>
+    <p data-t="keyHint"></p>
+    <h3 data-t="suggestions"></h3><div id="suggestions"></div>
+    <h3 data-t="shared"></h3><div id="choices"></div>
+    <p id="keyStatus" role="status"></p>
+    <div class="modal-foot">
+      <button class="basic" data-close data-t="cancel"></button>
+      <button id="apply" class="primary" data-t="apply"></button>
+    </div>
+  </dialog>
+  <dialog id="download" aria-labelledby="downloadTitle">
+    <div class="modal-head"><h2 id="downloadTitle" data-t="export"></h2><button class="icon" data-close data-label="close"><svg><use href="#close"/></svg></button></div>
+    <p id="scopeInfo"></p>
+    <label class="radio"><input type="radio" name="scope" id="visible" checked><span id="visibleLabel"></span></label>
+    <label class="radio"><input type="radio" name="scope" id="every"><span id="everyLabel"></span></label>
+    <p data-t="downloadHint"></p>
+    <div class="modal-foot">
+      <button class="basic" id="json" data-t="json"></button>
+      <button class="primary" id="csv" data-t="csv"></button>
+    </div>
+  </dialog>
+  <noscript>Enable JavaScript to compare files. 请启用 JavaScript。</noscript>
+</body>
+</html>
