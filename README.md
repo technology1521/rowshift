@@ -8,6 +8,37 @@ Find the edits between two CSV or TSV exports, even when someone sorted the rows
 
 Open the demo and select **LS-102**. An item on line 2 moved to line 4. Its price, stock and status changed. The report finds **5 edited rows, 3 additions and 2 removals** across the catalog. Try **Stock by store** to see how matching on both SKU and Store distinguishes two shops selling the same product.
 
+[Compare one SKU across two stores](https://technology1521.github.io/notes/compare-csv-by-key/) · [中文案例](https://technology1521.github.io/zh/notes/compare-csv-by-key/)
+
+## Compare inventory from the terminal
+
+With Node.js 20 or later, extract the [source ZIP](https://github.com/technology1521/rowshift/archive/refs/heads/main.zip) and run the following command from its root. No npm packages are required. The standalone HTML contains the browser version.
+
+```sh
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store
+```
+
+These [before](examples/before.csv) and [after](examples/after.tsv) files describe two fictional stores. Only the East store sold out of the Acorn lamp. Its price fell from 64.00 to 58.00. The command finds **2 edited rows, 1 addition, 1 removal and 1 unchanged row**. Exit code `1` means it found differences.
+
+For repeated checks, keep the keys fixed and replace the input paths. The summary prints counts, delimiters and column positions starting at 1. Neither summary format prints cell values or header names. Use a new output path for each detailed export. The files can contain private data.
+
+```sh
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --summary-json
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --out inventory-changes.json
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --before-delimiter comma --after-delimiter tab --out inventory-changes.csv
+```
+
+Repeat `--key` for each exact header in a composite key. Omit it to use the web app’s suggested key. Each file defaults to automatic detection. Set `--delimiter` for both files or override one side with `--before-delimiter` or `--after-delimiter`. Choices are `auto`, `comma`, `tab` and `semicolon`.
+
+| Exit code | What happened |
+| --- | --- |
+| 0 | No changes, including when only the row or column order changed. |
+| 1 | Rows changed or columns were added or removed. |
+| 2 | Invalid arguments, unreadable input, malformed tables or an export error. See stderr. |
+| 3 | Missing or duplicate keys excluded rows. This takes priority over 1. Exports contain only resolved changes. |
+
+For example, using just `--key SKU` on the sample excludes four lamp rows and returns `3`. Check `complete` in the JSON summary before using `changed` to decide what to do next.
+
 ## Compare your own exports
 
 1. Choose **Compare files**. Drop two files together or paste a header and its rows from each spreadsheet. Confirm the before and after order. The swap button reverses the comparison.
@@ -44,10 +75,10 @@ Open the downloaded HTML file directly, or extract the [source ZIP](https://gith
 
 Use UTF-8 files with a header and consistent field counts. Comma, tab and semicolon delimiters are detected from the header and can be set manually. Quoted multiline fields and doubled quotes are supported. Blank physical records are skipped. Each table can contain up to 4 MiB, 50,000 data rows, 256 columns and 500,000 cells including headers. Export Excel workbooks as CSV or paste cells directly. Pasting into the editor can normalize line endings. Use file input to preserve embedded CRLFs.
 
-Run the parser and matching tests with Node.js 20 or newer.
+Run the parser, matching and command-line tests with Node.js 20 or newer.
 
 ```sh
-node --test tests/diff.test.cjs
+node --test tests/diff.test.cjs tests/cli.test.cjs
 ```
 
 For the optional offline browser checks, use Chrome and Playwright. You may pass a path to a standalone HTML build as the last argument.

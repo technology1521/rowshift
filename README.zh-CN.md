@@ -8,6 +8,37 @@
 
 打开示例，查看 **LS-102**。商品从第 2 行移到了第 4 行，单价、库存和状态均有变化。整份清单共有 **5 条修改、3 条新增、2 条删除**。切换到 **分店库存**，可以看到用「SKU + 门店」区分两家店里的同一件商品。
 
+[查看同款商品在两家店的库存变化](https://technology1521.github.io/zh/notes/compare-csv-by-key/) · [English walkthrough](https://technology1521.github.io/notes/compare-csv-by-key/)
+
+## 在终端对比库存和价格
+
+准备好 Node.js 20 或更新版本，解压 [源码 ZIP](https://github.com/technology1521/rowshift/archive/refs/heads/main.zip)，在解压后的项目根目录运行下面的命令。无需安装 npm 依赖。单文件 HTML 提供网页版。
+
+```sh
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store
+```
+
+两份虚构的[旧表](examples/before.csv)和[新表](examples/after.tsv)记录了两家门店。只有东店的橡果台灯售罄，价格从 64.00 降到 58.00。整张表有 **2 条修改、1 条新增、1 条删除、1 条未变**。命令返回 `1`，表示发现差异。
+
+以后每次核对都可以保留相同的匹配键，替换两个输入路径。普通摘要和 JSON 摘要只显示统计结果、分隔符和从 1 开始的列号，不输出表头或单元格原文。导出明细可能含私人数据，每次导出请使用新的文件名。
+
+```sh
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --summary-json
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --out inventory-changes.json
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --before-delimiter comma --after-delimiter tab --out inventory-changes.csv
+```
+
+每个 `--key` 后面写一个完整列名，重复使用可组成组合键。省略时采用网页版的建议键。两份文件默认分别识别分隔符。用 `--delimiter` 统一指定，或用 `--before-delimiter` 和 `--after-delimiter` 单独指定。可选值为 `auto`、`comma`、`tab` 和 `semicolon`。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 没有变更。单纯调整行序或列序也返回 0。 |
+| 1 | 有记录变更，或有列被新增、删除。 |
+| 2 | 参数、文件读取、表格格式或导出出错。原因写入标准错误流。 |
+| 3 | 键缺失或重复导致部分行被排除。此状态优先于 1，导出只包含匹配结果明确的变更。 |
+
+例如，示例中只传 `--key SKU` 会排除两份表里共 4 条台灯记录，返回 `3`。脚本读取 JSON 摘要时，可以先检查 `complete`，再根据 `changed` 决定下一步。
+
 ## 对比自己的表格
 
 1. 点击 **对比文件**，同时拖入两份文件，或分别粘贴带表头的内容。请核对变更前后的顺序，可以用交换按钮调整。
@@ -44,10 +75,10 @@ NY,A-10,14
 
 文件使用 UTF-8 编码，首行为表头，各行列数一致。自动识别逗号、制表符和分号，也可手选。支持带引号的多行字段和双引号转义，跳过空行。每张表最多 4 MiB、50,000 行数据、256 列、500,000 个单元格（含表头）。Excel 工作簿可先导出为 CSV，或直接复制粘贴单元格。粘贴时浏览器可能统一换行符，如需保留字段内的 CRLF，请直接导入文件。
 
-使用 Node.js 20 或更新版本运行核心测试。
+使用 Node.js 20 或更新版本运行核心和命令行测试。
 
 ```sh
-node --test tests/diff.test.cjs
+node --test tests/diff.test.cjs tests/cli.test.cjs
 ```
 
 可选的离线浏览器验收需要 Chrome 和 Playwright。可在最后附加打包后的 HTML 路径进行单文件验收。
