@@ -105,10 +105,40 @@ test("missing and duplicate key issues take precedence over changes, exports ski
   assert.equal(stats.excluded, 4);
   assert.equal(stats.complete, false);
   const data = fs.readFileSync(out, "utf8");
-  assert.equal(JSON.parse(data).changes.length, 3);
+  const detail = JSON.parse(data);
+  assert.equal(detail.changes.length, 3);
+  assert.equal(detail.totalChanges, 3);
+  assert.equal(detail.complete, stats.complete);
+  assert.equal(detail.excluded, stats.excluded);
+  assert.deepEqual(detail.issues, [{ reason: "duplicate", beforeLines: [2, 3], afterLines: [2, 4] }]);
   assert.doesNotMatch(data, /LS-102/);
   fs.writeFileSync(file("missing.csv"), "SKU,v\n,unknown");
   assert.match(run(3, file("missing.csv"), file("missing.csv"), "--key", "SKU"), /Key issues: 2/);
+});
+
+test("an empty changes array preserves the reason for exit 3 without exposing order details", t => {
+  const file = temp(t);
+  const paths = [file("before.csv"), file("after.csv")];
+  const before = "OrderID,Line,Qty\nW1,01,1\nW1,02,2\nW2,01,3";
+  fs.writeFileSync(paths[0], before);
+  fs.writeFileSync(paths[1], before.replace(",01,1", ",01,8"));
+  const args = [...paths, "--key", "OrderID", "--summary-json"];
+  const summary = run(3, ...args, "--out", file("partial.json"));
+  assert.equal(JSON.parse(summary).changed, false);
+  assert.doesNotMatch(summary, /W1|OrderID|beforeLines|afterLines/);
+  const raw = fs.readFileSync(file("partial.json"), "utf8");
+  assert.doesNotMatch(raw, /W1|W2|Qty|before\.csv|after\.csv/);
+  const partial = JSON.parse(raw);
+  assert.equal(partial.complete, false);
+  assert.equal(partial.excluded, 4);
+  assert.deepEqual(partial.changes, []);
+  assert.deepEqual(partial.issues, [{ reason: "duplicate", beforeLines: [2, 3], afterLines: [2, 3] }]);
+  run(1, ...args, "--key", "Line", "--out", file("resolved.json"));
+  const resolved = JSON.parse(fs.readFileSync(file("resolved.json"), "utf8"));
+  assert.equal(resolved.complete, true);
+  assert.equal(resolved.excluded, 0);
+  assert.deepEqual(resolved.issues, []);
+  assert.deepEqual(resolved.changes[0].fields, [{ name: "Qty", before: "1", after: "8" }]);
 });
 
 test("bad inputs identify the side and source line without echoing headers or values", t => {

@@ -37,9 +37,21 @@ Repeat `--key` for each exact header in a composite key. Omit it to use the web 
 | 0 | No changes, including when only the row or column order changed. |
 | 1 | Rows changed or columns were added or removed. |
 | 2 | Invalid arguments, unreadable input, malformed tables or an export error. See stderr. |
-| 3 | Missing or duplicate keys excluded rows. This takes priority over 1. Exports contain only resolved changes. |
+| 3 | Missing or duplicate keys excluded rows. This takes priority over 1. JSON exports list the affected lines. |
 
-For example, using just `--key SKU` on the sample excludes four lamp rows and returns `3`. Check `complete` in the JSON summary before using `changed` to decide what to do next.
+Using just `--key SKU` excludes four lamp rows and returns `3`. Try it with the sample files.
+
+```sh
+node cli.cjs examples/before.csv examples/after.tsv --key SKU --summary-json --out review.json
+```
+
+Check `complete` before acting on the summary’s `changed` flag or an empty `changes` array. In `review.json`, `complete` is `false`, `excluded` is `4` and the first entry in `issues` points to the repeated SKU in both files.
+
+```json
+{ "reason": "duplicate", "beforeLines": [2, 3], "afterLines": [2, 4] }
+```
+
+Add `--key Store` and choose a new output path to resolve the duplicate. The new report has `complete: true`, `excluded: 0` and `issues: []`.
 
 ## Compare your own exports
 
@@ -48,7 +60,7 @@ Use `?lang=en` or `?lang=zh` in a link to open the page in English or Chinese. O
 1. Choose **Compare files**. Drop two files together or paste a header and its rows from each spreadsheet. Confirm the before and after order. The swap button reverses the comparison.
 2. Check **Match by**. A key should identify one record in each table. Select additional columns for a composite key. The preview counts matching pairs and rows excluded by missing or duplicate keys.
 3. Click a status count to filter. Search keys, values on either side or edited column names. Select a row for source lines and full values. **Show whitespace** makes spaces, tabs and line breaks visible. Use the arrow keys to browse rows and `/` to search.
-4. Choose **Export changes** to save all changed records or just those matching the filter across every page. Exports exclude unchanged and unresolved rows.
+4. Choose **Export changes**. **Current filter** includes matches across every page. When the filter matches no changes, both download buttons stay disabled until you select **All changes**. If the entire comparison has key issues and no resolved changes, **Save JSON** still gives you the affected lines.
 
 When you edit and compare again, Rowshift keeps your chosen key, even if columns move. If a key column disappears, choose a replacement before comparing. Cancel to return to your drafts. Clear both inputs to start with a fresh suggestion. The CLI takes `--key` on each run.
 
@@ -74,6 +86,15 @@ NY,A-10,14
 - The suggested key is a heuristic. It considers familiar ID names, uniqueness and overlap across tables. On large or wide tables it examines a limited set of single columns and pairs. You can choose any combination of shared columns.
 
 **CSV** produces one row per changed key, with source lines and before/after columns. Values that look like formulas get a leading apostrophe, including negative numbers. Spreadsheet software may still infer dates or numbers on import. **JSON** preserves the original strings, uses `null` for missing values and only includes edited fields for modified rows. Both exports can contain private data.
+
+In a **JSON file**, `keys`, `columns` and `changes` keep their original format. Filtering narrows only `changes`. Four fields describe the whole comparison.
+
+- `complete` is true when no input rows were excluded for key issues.
+- `excluded` counts affected rows across both files.
+- `issues` lists `missing` or `duplicate` with one-based physical starting lines in `beforeLines` and `afterLines`. An absent side uses `[]`. Issue entries omit key values and cell contents.
+- `totalChanges` counts resolved row edits, additions and removals before filtering. Compare it with `changes.length` to check whether a file contains all resolved changes. Check `columns` separately for added or removed headers.
+
+CSV contains only resolved changes. For key issues, check the export dialog, command exit code or `--summary-json` before sharing a CSV.
 
 ## Local use and limits
 

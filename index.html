@@ -119,12 +119,15 @@
       <button id="apply" class="primary" data-t="apply"></button>
     </div>
   </dialog>
-  <dialog id="download" aria-labelledby="downloadTitle">
+  <dialog id="download" aria-labelledby="downloadTitle" aria-describedby="scopeInfo issueInfo">
     <div class="modal-head"><h2 id="downloadTitle" data-t="export"></h2><button class="icon" data-close data-label="close"><svg><use href="#close"/></svg></button></div>
     <p id="scopeInfo"></p>
-    <label class="radio"><input type="radio" name="scope" id="visible" checked><span id="visibleLabel"></span></label>
-    <label class="radio"><input type="radio" name="scope" id="every"><span id="everyLabel"></span></label>
-    <p data-t="downloadHint"></p>
+    <p id="issueInfo" hidden></p>
+    <div id="scopes">
+      <label class="radio"><input type="radio" name="scope" id="visible"><span id="visibleLabel"></span></label>
+      <label class="radio"><input type="radio" name="scope" id="every"><span id="everyLabel"></span></label>
+      <p data-t="downloadHint"></p>
+    </div>
     <div class="modal-foot">
       <button class="basic" id="json" data-t="json"></button>
       <button class="primary" id="csv" data-t="csv"></button>

@@ -23,7 +23,10 @@ const help = [
   "",
   "Exit status: 0 unchanged, 1 rows or columns changed, 2 error,",
   "             3 incomplete comparison (missing or duplicate keys).",
-  "Exports may contain private values and omit unresolved rows."
+  "Exports may contain private values. Only resolved rows appear in changes.",
+  "JSON files include complete, excluded, issues (reasons and source lines)",
+  "and totalChanges. Check complete even when changes is empty.",
+  "For CSV, check the exit status or --summary-json for excluded rows."
 ].join("\n");
 
 const separators = new Map([["auto", "auto"], ["comma", ","], ["tab", "\t"], ["semicolon", ";"]]);
@@ -125,11 +128,11 @@ function summarize(report, auto) {
       keyColumns: names.map(n => sheet.index.get(n) + 1)
     };
   }
-  const changed = Boolean(stats.modified || stats.added || stats.removed || columns.added.length || columns.removed.length);
+  const changed = Boolean(report.totalChanges || columns.added.length || columns.removed.length);
   return {
     before: side(a), after: side(b), keySource: auto ? "suggested" : "explicit",
     ...stats, columnsAdded: columns.added.length, columnsRemoved: columns.removed.length,
-    changed, complete: stats.issue === 0
+    changed, complete: report.complete
   };
 }
 

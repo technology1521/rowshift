@@ -11,6 +11,13 @@ const { parse } = require("../diff.js");
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const page = await browser.newPage({ offline: true, locale: "en-US", acceptDownloads: true });
+    await page.addInitScript(() => {
+      const block = () => { throw new Error("Unexpected clipboard access"); };
+      Object.defineProperty(navigator, "clipboard", { value: {
+        read: block, readText: block, write: block, writeText: block
+      } });
+      for (const event of ["copy", "cut", "paste"]) window.addEventListener(event, e => e.preventDefault(), true);
+    });
     const errors = [];
     const requests = [];
     page.setDefaultTimeout(5000);
@@ -29,7 +36,7 @@ const { parse } = require("../diff.js");
       await click("#compare");
     };
     const save = async (which, all = false) => {
-      await click("#save");
+      if (!await page.isVisible("#download")) await click("#save");
       if (all) await click("#every");
       await page.waitForSelector("#download[open]");
       const [result] = await Promise.all([page.waitForEvent("download"), click("#" + which)]);
@@ -54,6 +61,22 @@ const { parse } = require("../diff.js");
     assert.equal(await text("#range"), "1–1 / 1");
     assert.equal(parse(await save("csv")).rows.length, 1);
     assert.equal(JSON.parse(await save("json", true)).changes.length, 10);
+    await page.fill("#search", "no-matching-row-49218");
+    await click("#save");
+    assert.ok(await page.isDisabled("#visible"));
+    assert.equal(await page.isChecked("#every"), false);
+    assert.ok(await page.isDisabled("#json") && await page.isDisabled("#csv"));
+    assert.match(await text("#scopeInfo"), /No changes match/);
+    const all = JSON.parse(await save("json", true));
+    assert.equal(all.changes.length, 10);
+    await click("#save");
+    assert.equal(await page.isChecked("#every"), false);
+    await page.keyboard.press("Escape");
+    await page.fill("#search", "");
+    await page.selectOption("#filter", "same");
+    await click("#save");
+    assert.ok(await page.isDisabled("#csv") && await page.isDisabled("#json"));
+    await page.keyboard.press("Escape");
     await click("#reverse");
     assert.deepEqual(await counts(), ["5", "2", "3", "6", "0"]);
     console.log("Passed · stock edits, pagination, keyboard navigation, filtered and full downloads, reversal");
@@ -70,6 +93,20 @@ const { parse } = require("../diff.js");
     await click("#apply");
     assert.deepEqual(await counts(), ["2", "1", "1", "1", "0"]);
     await page.selectOption("#demo", "conflict");
+    await page.fill("#search", "A-10");
+    await click("#save");
+    assert.match(await text("#issueInfo"), /4.*JSON/);
+    const subset = JSON.parse(await save("json"));
+    assert.equal(subset.changes.length, 1);
+    assert.equal(subset.totalChanges, 2);
+    assert.equal(subset.complete, false);
+    assert.equal(subset.excluded, 4);
+    assert.deepEqual(subset.issues, [
+      { reason: "duplicate", beforeLines: [3, 4], afterLines: [2] },
+      { reason: "missing", beforeLines: [5], afterLines: [] }
+    ]);
+    assert.doesNotMatch(JSON.stringify(subset), /B-20|D-40/);
+    await page.fill("#search", "");
     await click("#checkIssues");
     assert.match(await text("#warnings"), /4 input rows/);
     assert.equal(await page.locator(".conflict-row").count(), 3);
@@ -77,6 +114,12 @@ const { parse } = require("../diff.js");
     assert.equal(await text("#context"), "Missing key");
     await click("#lang");
     assert.equal(await text("#title"), "缺失或重复的键");
+    await click("#checkIssues");
+    await click("#save");
+    assert.match(await text("#scopeInfo"), /当前筛选/);
+    assert.match(await text("#issueInfo"), /4.*JSON/);
+    assert.ok(await page.isDisabled("#csv") && await page.isDisabled("#json"));
+    await page.keyboard.press("Escape");
     await click("#lang");
     console.log("Passed · composite key preview and correction, conflict drill-down, both languages");
 
@@ -186,6 +229,27 @@ const { parse } = require("../diff.js");
     await click("#compare");
     assert.equal(await text("#keyValue"), "sku");
     console.log("Passed · stable manual keys and exports, replacement, cancellation and clear");
+
+    await page.selectOption("#demo", "catalog");
+    await paste("id,n\nA,1\nA,2\nB,3", "id,n\nA,8\nA,2\nB,3");
+    await click("#keyButton");
+    await page.uncheck('#choices input[value="n"]');
+    await page.check('#choices input[value="id"]');
+    await click("#apply");
+    assert.equal(await text("#keyValue"), "id");
+    await click("#save");
+    assert.ok(await page.isHidden("#every"));
+    assert.ok(await page.isDisabled("#csv") && await page.isEnabled("#json"));
+    const partial = JSON.parse(await save("json"));
+    assert.equal(partial.complete, false);
+    assert.equal(partial.excluded, 4);
+    assert.deepEqual(partial.changes, []);
+    await page.selectOption("#demo", "catalog");
+    await click("#save");
+    assert.ok(await page.isHidden("#issueInfo"));
+    assert.ok(await page.isEnabled("#csv") && await page.isChecked("#visible"));
+    await page.keyboard.press("Escape");
+    console.log("Passed · explicit scope after empty filters, private issue details and JSON without resolved changes");
 
     for (const [query, expected] of [["zh", "zh-CN"], ["en", "en"], ["other", "en"]]) {
       await page.goto(url + "?lang=" + query);

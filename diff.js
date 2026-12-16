@@ -233,7 +233,8 @@
     for (const item of blankRight) emit("issue", item.parts, [], [item.row], [], "missing");
     const order = ["modified", "added", "removed", "issue", "same"];
     records.sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind));
-    return { a, b, names, columns, records, stats };
+    const totalChanges = stats.modified + stats.added + stats.removed;
+    return { a, b, names, columns, records, stats, totalChanges, complete: stats.issue === 0 };
   }
 
   function filter(report, kind, search = "") {
@@ -279,9 +280,18 @@
   function exportChanges(report, selected, type = "csv") {
     const rows = selected.filter(changed);
     if (type === "json") {
+      // Filtering narrows the changes only. Keep issue locations for the whole
+      // comparison without copying keys or cell values from excluded rows.
+      const issues = report.records.filter(r => r.kind === "issue").map(r => ({
+        reason: r.reason,
+        beforeLines: r.before.map(row => row.line),
+        afterLines: r.after.map(row => row.line)
+      }));
       return JSON.stringify({
         keys: report.names,
         columns: { added: report.columns.added, removed: report.columns.removed },
+        complete: report.complete, excluded: report.stats.excluded, issues,
+        totalChanges: report.totalChanges,
         changes: rows.map(r => ({
           status: r.kind, key: r.key, beforeLine: r.before[0]?.line ?? null,
           afterLine: r.after[0]?.line ?? null, fields: fields(report, r)

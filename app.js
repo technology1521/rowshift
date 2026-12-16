@@ -129,14 +129,14 @@
     for (const kind of ["added", "removed"]) {
       if (columns[kind].length) $("columnDiff").append(el("p", "", t(kind + "Columns") + " · " + columns[kind].join(", ")));
     }
-    $("save").disabled = !(s.modified + s.added + s.removed);
+    $("save").disabled = !report.totalChanges && report.complete;
     $("keyHeading").textContent = keyName(names);
     const nonKey = columns.shared.filter(n => !names.includes(n));
     previewName = nonKey.find(n => /^(name|product|item|title|商品|名称|商品名|姓名|标题)$/i.test(n)) || nonKey[0];
     if (!keep) {
       $("search").value = "";
       $("allFields").checked = false;
-      filter = s.modified + s.added + s.removed ? "changes" : s.issue ? "issue" : "all";
+      filter = report.totalChanges ? "changes" : s.issue ? "issue" : "all";
       cursor = 0;
     }
     refresh(keep);
@@ -488,17 +488,27 @@
 
   function openDownload() {
     const n = results.filter(api.changed).length;
-    const all = report.records.filter(api.changed).length;
+    const onlyIssues = !report.totalChanges && !report.complete;
+    $("scopes").hidden = onlyIssues;
     $("visible").disabled = !n;
     $("visible").checked = !!n;
-    $("every").checked = !n;
+    $("every").checked = false;
     $("visibleLabel").textContent = t("visible") + " · " + fmt(n);
-    $("everyLabel").textContent = t("every") + " · " + fmt(all);
-    $("scopeInfo").textContent = t("exportNote");
+    $("everyLabel").textContent = t("every") + " · " + fmt(report.totalChanges);
+    $("scopeInfo").textContent = t(onlyIssues ? "issuesOnly" : n ? "exportNote" : "noChangesInFilter");
+    $("issueInfo").hidden = report.complete;
+    $("issueInfo").textContent = report.complete ? "" : $("warnings").textContent + (zh() ? "" : " ") + t("issueExport");
+    updateDownload();
     $("download").showModal();
   }
+  function updateDownload() {
+    const ready = $("visible").checked || $("every").checked;
+    $("csv").disabled = !ready;
+    $("json").disabled = !ready && !$("scopes").hidden;
+  }
   function save(type) {
-    const selected = $("visible").checked ? results : report.records;
+    if ($(type).disabled) return;
+    const selected = $("every").checked ? report.records : results;
     const body = api.exportChanges(report, selected, type);
     const mime = type === "csv" ? "text/csv" : "application/json";
     const url = URL.createObjectURL(new Blob([body], { type: mime + ";charset=utf-8" }));
@@ -562,6 +572,7 @@
   };
   $("compare").onclick = compareDrafts;
   $("save").onclick = openDownload;
+  $("scopes").onchange = updateDownload;
   $("csv").onclick = () => save("csv");
   $("json").onclick = () => save("json");
   document.querySelectorAll("[data-close]").forEach(button => {

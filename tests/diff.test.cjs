@@ -144,7 +144,38 @@ test("exports honor the filter and exclude unchanged or unresolved rows", () => 
   assert.equal(csv.rows.length, 2);
   const json = JSON.parse(exportChanges(r, filter(r, "changes", "old"), "json"));
   assert.equal(json.changes.length, 1);
+  assert.equal(json.totalChanges, 2);
+  assert.equal(json.complete, false);
+  assert.equal(json.excluded, 3);
+  assert.deepEqual(json.issues, [
+    { reason: "duplicate", beforeLines: [4, 5], afterLines: [] },
+    { reason: "missing", beforeLines: [6], afterLines: [] }
+  ]);
   assert.deepEqual(json.changes[0].fields, [{ name: "n", before: "Old", after: "New" }]);
+});
+
+test("JSON distinguishes an equal pair from a comparison with no resolved changes", () => {
+  const same = diff("id,n\n1,Keep", "id,n\n1,Keep");
+  const equal = JSON.parse(exportChanges(same, same.records, "json"));
+  assert.equal(equal.complete, true);
+  assert.equal(equal.excluded, 0);
+  assert.deepEqual(equal.issues, []);
+  assert.deepEqual(equal.changes, []);
+  assert.equal(equal.totalChanges, 0);
+
+  const r = diff('id,n\nprivate-id,"private\ntext"\n\nprivate-id,hidden\n1,Keep',
+    "id,n\n1,Keep\nprivate-id,updated\n,blank");
+  const body = exportChanges(r, r.records, "json");
+  assert.doesNotMatch(body, /private|hidden|updated|blank|Keep/);
+  const json = JSON.parse(body);
+  assert.equal(json.complete, false);
+  assert.equal(json.excluded, 4);
+  assert.deepEqual(json.changes, []);
+  assert.equal(json.totalChanges, 0);
+  assert.deepEqual(json.issues, [
+    { reason: "duplicate", beforeLines: [2, 5], afterLines: [3] },
+    { reason: "missing", beforeLines: [], afterLines: [4] }
+  ]);
 });
 
 test("size and width limits fail before partial results are returned", () => {

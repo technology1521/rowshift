@@ -231,13 +231,14 @@ textarea:placeholder-shown { white-space: pre-wrap }
 .suggestion b { min-width: 0 }
 .suggestion span { color: var(--quiet); font-size: 13px; flex: none }
 #keyStatus { color: #3f389e; font-weight: 600 }
+#issueInfo { color: #804617; background: #fff6e7; padding: 10px 12px; border-radius: 8px }
 .radio { gap: 10px; padding: 12px; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 8px }
 .radio:has(:checked) { background: #f5f4ff; border-color: #bdb8f9 }
 .radio:has(:disabled) { opacity: .5 }
 
 @media (hover: hover) {
   .basic:enabled:hover, .icon:enabled:hover, .tools .select:hover { background: #f1f1fc; border-color: #cbc8e9 }
-  .primary:hover { background: #3329ad }
+  .primary:enabled:hover { background: #3329ad }
   .source:hover, #reverse:hover { background: #404564 }
   #keyButton:hover { background: #524da4 }
   .count:hover { border-color: var(--tone) }
