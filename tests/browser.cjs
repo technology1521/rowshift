@@ -17,7 +17,8 @@ const { parse } = require("../diff.js");
     page.on("console", x => { if (x.type() === "error") errors.push(x.text()); });
     page.on("pageerror", x => errors.push(x.message));
     page.on("request", r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
-    await page.goto(pathToFileURL(resolve(__dirname, "..", process.argv[2] || "index.html")).href);
+    const url = pathToFileURL(resolve(__dirname, "..", process.argv[2] || "index.html")).href;
+    await page.goto(url);
     const text = q => page.locator(q).textContent();
     const click = q => page.locator(q).click();
     const counts = () => page.locator(".count b").allTextContents();
@@ -139,6 +140,58 @@ const { parse } = require("../diff.js");
         await click("#back");
         assert.equal(await page.evaluate(() => document.activeElement.className), "data-row");
       }
+    }
+    const a = "ID,Product,Qty\n1,Tea,4\n2,Coffee,5\n3,Water,6";
+    const b = "ID,Product,Qty\n1,Water,6\n2,Tea,4\n3,Coffee,5";
+    await paste(a, b);
+    assert.equal(await text("#keyValue"), "ID");
+    await click("#keyButton");
+    await page.uncheck('#choices input[value="ID"]');
+    await page.check('#choices input[value="Product"]');
+    await click("#apply");
+    const manual = JSON.parse(await save("json"));
+    assert.deepEqual(manual.changes[0].fields, [{ name: "ID", before: "1", after: "2" }]);
+    await click("#after");
+    await click("#compare");
+    assert.equal(await text("#keyValue"), "Product");
+    assert.deepEqual(JSON.parse(await save("json")), manual);
+    await click("#keyButton");
+    await page.check('#choices input[value="Qty"]');
+    await click("#apply");
+    await click("#import");
+    await page.fill("#draftA", "Qty,ID,Product\n4,1,Tea\n5,2,Coffee\n6,3,Water");
+    await click("#compare");
+    assert.deepEqual(JSON.parse(await save("json")).keys, ["Product", "Qty"]);
+
+    await click("#after");
+    const renamed = b.replace("Product", "Item");
+    await page.fill("#draftB", renamed);
+    await click("#compare");
+    assert.ok(await page.isVisible("#keyDialog"));
+    assert.match(await text("#keyDialog"), /Product/);
+    assert.ok(await page.isDisabled("#apply"));
+    await page.keyboard.press("Escape");
+    assert.equal(await page.inputValue("#draftB"), renamed);
+    await page.keyboard.press("Escape");
+    assert.equal(await text("#keyValue"), "Product + Qty");
+    await paste(a, renamed);
+    await page.check('#choices input[value="ID"]');
+    await click("#apply");
+    assert.equal(await text("#keyValue"), "ID");
+    assert.equal(await page.isVisible("#editor"), false);
+    await click("#import");
+    await click("#clear");
+    await page.fill("#draftA", "sku,cost\nA,1");
+    await page.fill("#draftB", "sku,cost\nA,2");
+    await click("#compare");
+    assert.equal(await text("#keyValue"), "sku");
+    console.log("Passed · stable manual keys and exports, replacement, cancellation and clear");
+
+    for (const [query, expected] of [["zh", "zh-CN"], ["en", "en"], ["other", "en"]]) {
+      await page.goto(url + "?lang=" + query);
+      assert.equal(await page.locator("html").getAttribute("lang"), expected);
+      await click("#lang");
+      assert.notEqual(await page.locator("html").getAttribute("lang"), expected);
     }
     assert.deepEqual(requests, []);
     assert.deepEqual(errors, []);

@@ -10,7 +10,8 @@
   const icons = ["pencil", "plus", "minus", "check", "warn"];
   const ids = ["catalog", "region", "conflict"];
   const perPage = 8;
-  let lang = /^zh/i.test(navigator.language) ? "zh" : "en";
+  const requested = new URLSearchParams(location.search).get("lang");
+  let lang = ["zh", "en"].includes(requested) ? requested : /^zh/i.test(navigator.language) ? "zh" : "en";
   let active = "catalog";
   let original;
   let local;
@@ -20,6 +21,7 @@
   let results = [];
   let cursor = 0;
   let drafts = [];
+  let draftKey;
   let loadToken = 0;
 
   function el(tag, cls, text) {
@@ -303,7 +305,10 @@
     }
   }
 
-  function openKeys() {
+  function openKeys(target = original, missing = []) {
+    const [a, b] = target.sheets;
+    $("keyHint").textContent = missing.length ? t("missingColumns") + " " + keyName(missing) : t("keyHint");
+    $("keyHint").classList.toggle("problem", !!missing.length);
     $("choices").replaceChildren();
     $("suggestions").replaceChildren();
     const boxes = [];
@@ -311,20 +316,20 @@
     function update() {
       const names = selected();
       $("apply").disabled = !names.length;
-      $("keyStatus").textContent = names.length ? info(api.estimate(report.a, report.b, names)) : t("badKey");
+      $("keyStatus").textContent = names.length ? info(api.estimate(a, b, names)) : t("badKey");
     }
-    for (const name of report.columns.shared) {
+    for (const name of api.schema(a, b).shared) {
       const label = el("label", "choice");
       const box = el("input");
       box.type = "checkbox";
-      box.checked = report.names.includes(name);
+      box.checked = !missing.length && target.names.includes(name);
       box.value = name;
       box.onchange = update;
       boxes.push(box);
       label.append(box, el("span", "", name));
       $("choices").append(label);
     }
-    for (const pair of original.suggestions) {
+    for (const pair of target.suggestions) {
       const button = el("button", "suggestion");
       button.append(el("b", "", keyName(pair.names)), el("span", "", info(pair)));
       button.onclick = () => {
@@ -334,9 +339,11 @@
       $("suggestions").append(button);
     }
     $("apply").onclick = () => {
-      original.names = selected();
+      target.names = selected();
+      target.manual = true;
       $("keyDialog").close();
-      render();
+      if (target === original) render();
+      else acceptDraft(target);
     };
     update();
     $("keyDialog").showModal();
@@ -391,9 +398,9 @@
     $("sources").replaceChildren();
     $("problems").textContent = "";
     const blank = () => ({ name: "", text: "", delim: "auto" });
-    const source = side === undefined && !local ? [blank(), blank()] :
-      side === undefined ? local.sources : original.sources;
-    drafts = source.map(sourceEditor);
+    const base = side === undefined ? local : original;
+    draftKey = base?.manual ? base.names : undefined;
+    drafts = (base?.sources ?? [blank(), blank()]).map(sourceEditor);
     $("editor").showModal();
     const field = drafts[side ?? 0].text;
     field.focus();
@@ -461,13 +468,20 @@
         return;
       }
     }
+    let suggestions;
     try {
-      const suggestions = api.suggest(...sheets);
-      local = { sources, sheets, suggestions, names: suggestions[0].names };
+      suggestions = api.suggest(...sheets);
     } catch (err) {
       showProblem(err);
       return;
     }
+    const candidate = { sources, sheets, suggestions, names: draftKey ?? suggestions[0].names, manual: !!draftKey };
+    const missing = candidate.names.filter(name => !sheets.every(sheet => sheet.index.has(name)));
+    if (missing.length) return openKeys(candidate, missing);
+    acceptDraft(candidate);
+  }
+  function acceptDraft(candidate) {
+    local = candidate;
     $("editor").close();
     load("localData");
   }
@@ -510,7 +524,14 @@
     original.sheets.reverse();
     render();
   };
-  $("keyButton").onclick = openKeys;
+  $("keyButton").onclick = () => openKeys();
+  $("keyDialog").onclose = () => {
+    if ($("keyDialog").open) return;
+    $("apply").onclick = null;
+    $("choices").replaceChildren();
+    $("suggestions").replaceChildren();
+    $("keyHint").textContent = "";
+  };
   $("prevPage").onclick = () => selectRow(Math.floor(cursor / perPage) * perPage - perPage);
   $("nextPage").onclick = () => selectRow(Math.floor(cursor / perPage) * perPage + perPage);
   $("prevRow").onclick = () => selectRow(cursor - 1);
@@ -527,8 +548,10 @@
     busy(false);
     $("sources").replaceChildren();
     drafts = [];
+    draftKey = undefined;
   };
   $("clear").onclick = () => {
+    draftKey = undefined;
     for (const draft of drafts) {
       draft.text.value = "";
       draft.filename.textContent = "";

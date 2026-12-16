@@ -1,6 +1,6 @@
 # Rowshift
 
-**[在线试用](https://technology1521.github.io/rowshift/)** · [下载离线单文件](https://github.com/technology1521/rowshift/releases/latest/download/rowshift.html) · [English](README.md) · [MIT 许可](LICENSE)
+**[在线试用](https://technology1521.github.io/rowshift/?lang=zh)** · [下载离线单文件](https://github.com/technology1521/rowshift/releases/latest/download/rowshift.html) · [English](README.md) · [MIT 许可](LICENSE)
 
 两份表格的行序、列序都变了，照样能找出商品调价、补货和下架记录。Rowshift 按键匹配 CSV 或 TSV，把每个字段的旧值和新值并排显示。
 
@@ -41,10 +41,14 @@ node cli.cjs examples/before.csv examples/after.tsv --key SKU --key Store --befo
 
 ## 对比自己的表格
 
+在链接末尾加上 `?lang=zh` 或 `?lang=en`，可指定首屏显示中文或英文。省略参数或使用其他值时跟随浏览器语言，打开后仍可手动切换。
+
 1. 点击 **对比文件**，同时拖入两份文件，或分别粘贴带表头的内容。请核对变更前后的顺序，可以用交换按钮调整。
 2. 查看 **匹配键**。选取在两张表中都能唯一确定一条记录的列，也可以勾选多列组成组合键。预览会显示可匹配的记录对数，以及因键值缺失或重复而排除的行数。
 3. 点击状态数字进行筛选。可以搜索键值、前后两侧的值和发生变更的字段名。选中一行即可查看数据来源和完整值。**显示空白符** 会标出空格、制表符和换行。上下方向键切换记录，按 `/` 搜索。
 4. 选择 **导出变更**，下载全部变更或当前筛选匹配的所有页。导出时会排除未变化的记录和键异常记录。
+
+编辑后重新对比时，网页会保留你手动选过的匹配键，即使列顺序发生变化。如果缺少其中一列，需要先重选匹配键。取消重选会回到草稿。点击清空按钮后再导入，网页会重新推荐匹配键。使用命令行时，每次运行都可通过 `--key` 指定匹配键。
 
 试着粘贴下面两张小表，选择 **SKU + 门店**。会看到一条库存变更，另一条记录保持不变。
 

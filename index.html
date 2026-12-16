@@ -108,9 +108,9 @@
       <button class="primary" id="compare"><span data-t="compare"></span><svg><use href="#arrow"/></svg></button>
     </div>
   </dialog>
-  <dialog id="keyDialog" aria-labelledby="keyTitle">
+  <dialog id="keyDialog" aria-labelledby="keyTitle" aria-describedby="keyHint">
     <div class="modal-head"><h2 id="keyTitle" data-t="chooseKey"></h2><button class="icon" data-close data-label="close"><svg><use href="#close"/></svg></button></div>
-    <p data-t="keyHint"></p>
+    <p id="keyHint"></p>
     <h3 data-t="suggestions"></h3><div id="suggestions"></div>
     <h3 data-t="shared"></h3><div id="choices"></div>
     <p id="keyStatus" role="status"></p>

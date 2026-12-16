@@ -1,6 +1,6 @@
 # Rowshift
 
-**[Try the live demo](https://technology1521.github.io/rowshift/)** · [Download one offline HTML file](https://github.com/technology1521/rowshift/releases/latest/download/rowshift.html) · [简体中文](README.zh-CN.md) · [MIT](LICENSE)
+**[Try the live demo](https://technology1521.github.io/rowshift/?lang=en)** · [Download one offline HTML file](https://github.com/technology1521/rowshift/releases/latest/download/rowshift.html) · [简体中文](README.zh-CN.md) · [MIT](LICENSE)
 
 Find the edits between two CSV or TSV exports, even when someone sorted the rows or moved the columns. Rowshift matches records by key and shows the old and new values side by side.
 
@@ -41,10 +41,14 @@ For example, using just `--key SKU` on the sample excludes four lamp rows and re
 
 ## Compare your own exports
 
+Use `?lang=en` or `?lang=zh` in a link to open the page in English or Chinese. Other values and links without a language use the browser default. You can switch languages on the page.
+
 1. Choose **Compare files**. Drop two files together or paste a header and its rows from each spreadsheet. Confirm the before and after order. The swap button reverses the comparison.
 2. Check **Match by**. A key should identify one record in each table. Select additional columns for a composite key. The preview counts matching pairs and rows excluded by missing or duplicate keys.
 3. Click a status count to filter. Search keys, values on either side or edited column names. Select a row for source lines and full values. **Show whitespace** makes spaces, tabs and line breaks visible. Use the arrow keys to browse rows and `/` to search.
 4. Choose **Export changes** to save all changed records or just those matching the filter across every page. Exports exclude unchanged and unresolved rows.
+
+When you edit and compare again, Rowshift keeps your chosen key, even if columns move. If a key column disappears, choose a replacement before comparing. Cancel to return to your drafts. Clear both inputs to start with a fresh suggestion. The CLI takes `--key` on each run.
 
 For a tiny example, paste these before and after tables. Match on **SKU + Store** to see one edited row and one unchanged row.
 

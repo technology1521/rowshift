@@ -76,6 +76,8 @@ window.rowshiftText = {
   keyHint: ["Choose the field or combination that identifies one row in both tables. Check the suggested match before relying on the counts.",
     "选择在两张表中都能唯一确定一行的字段或字段组合。请核对推荐的匹配键。"],
   apply: ["Apply key", "应用匹配键"],
+  missingColumns: ["Choose a new key. These columns are missing from one or both tables.",
+    "以下列已不在两张表中同时出现，请重新选择匹配键。"],
   downloadHint: ["CSV includes all columns in pairs and adds an apostrophe to formula-like values. JSON preserves exact text and includes only edited fields for modified rows.",
     "CSV 包含各列的前后值，并在疑似公式的值前加单引号。JSON 保留精确文本，已修改记录仅导出发生变化的字段。"],
   exportNote: ["Unchanged rows and key issues are excluded.", "导出时排除未变化的记录和键异常记录。"],
