@@ -10,6 +10,8 @@
 
 [查看同款商品在两家店的库存变化](https://technology1521.github.io/zh/notes/compare-csv-by-key/) · [English walkthrough](https://technology1521.github.io/notes/compare-csv-by-key/)
 
+[两份 CSV 都是 27 件，打包清单哪里变了？](https://technology1521.github.io/zh/notes/csv-order-lines/) 先按订单号比，再加上明细号。下载两份各有 8 条明细的原表，核对两处修改、一处新增和一处删除。
+
 ## 在终端对比库存和价格
 
 准备好 Node.js 20 或更新版本，解压 [源码 ZIP](https://github.com/technology1521/rowshift/archive/refs/heads/main.zip)，在解压后的项目根目录运行下面的命令。无需安装 npm 依赖。单文件 HTML 提供网页版。

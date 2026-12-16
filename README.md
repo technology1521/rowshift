@@ -10,6 +10,8 @@ Open the demo and select **LS-102**. An item on line 2 moved to line 4. Its pric
 
 [Compare one SKU across two stores](https://technology1521.github.io/notes/compare-csv-by-key/) · [中文案例](https://technology1521.github.io/zh/notes/compare-csv-by-key/)
 
+[Two CSVs, 27 units each, four changes](https://technology1521.github.io/notes/csv-order-lines/) Compare the same eight lines by order number alone and then by order and line. Download both files and check the four changes.
+
 ## Compare inventory from the terminal
 
 With Node.js 20 or later, extract the [source ZIP](https://github.com/technology1521/rowshift/archive/refs/heads/main.zip) and run the following command from its root. No npm packages are required. The standalone HTML contains the browser version.
